@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum PantryItemType {
+  SEASONING
+  TOOL
+}
+
+enum NutritionSource {
+  MANUAL
+  AI
+}
+
+enum RecipeIngredientKind {
+  INGREDIENT
+  SEASONING
+}
+
+model User {
+  id                  String      @id @default(cuid())
+  username            String      @unique
+  passwordHash        String      @map("password_hash")
+  role                UserRole    @default(USER)
+  mustChangePassword  Boolean     @default(false) @map("must_change_password")
+  homeCoverImageUrl   String?     @map("home_cover_image_url")
+  homeCoverImageKey   String?     @map("home_cover_image_key")
+  aiNutritionEnabled  Boolean     @default(false) @map("ai_nutrition_enabled")
+  aiApiKeyEncrypted   String?     @map("ai_api_key_encrypted")
+  aiModel             String?     @map("ai_model")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  categories          Category[]
+  recipes             Recipe[]
+  shoppingList        ShoppingList?
+  pantryItems         PantryItem[]
+  createdInviteTokens InviteToken[] @relation("InviteTokenCreatedBy")
+  usedInviteTokens    InviteToken[] @relation("InviteTokenUsedBy")
+
+  @@map("users")
+}
+
+model InviteToken {
+  id              String    @id @default(cuid())
+  tokenHash       String    @unique @map("token_hash")
+  createdByUserId String    @map("created_by_user_id")
+  usedByUserId    String?   @map("used_by_user_id")
+  expiresAt       DateTime  @map("expires_at")
+  usedAt          DateTime? @map("used_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  createdByUser User  @relation("InviteTokenCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  usedByUser    User? @relation("InviteTokenUsedBy", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdByUserId])
+  @@index([expiresAt])
+  @@map("invite_tokens")
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  userId    String?   @map("user_id")
+  name      String
+  slug      String?   @unique
+  isSystem  Boolean   @default(false) @map("is_system")
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipes Recipe[]
+
+  @@index([userId])
+  @@index([isSystem, sortOrder])
+  @@map("categories")
+}
+
+model Recipe {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  categoryId      String   @map("category_id")
+  title           String
+  description     String?
+  note            String?
+  imageUrl        String?  @map("image_url")
+  imageKey        String?  @map("image_key")
+  difficulty      Int?
+  cookTimeMinutes Int?     @map("cook_time_minutes")
+  servingsBase    Int      @default(1) @map("servings_base")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category            Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  ingredients         RecipeIngredient[]
+  steps               RecipeStep[]
+  nutrition           Nutrition?
+  shoppingListRecipes ShoppingListRecipe[]
+  pantryRefs          RecipePantryItem[]
+
+  @@index([userId, updatedAt])
+  @@index([categoryId])
+  @@map("recipes")
+}
+
+model RecipeIngredient {
+  id        String               @id @default(cuid())
+  recipeId  String               @map("recipe_id")
+  name      String
+  kind      RecipeIngredientKind @default(INGREDIENT)
+  quantity  Decimal?             @db.Decimal(10, 2)
+  unit      String?
+  note      String?
+  category  String?
+  scalable  Boolean              @default(true)
+  sortOrder Int                  @default(0) @map("sort_order")
+  createdAt DateTime             @default(now()) @map("created_at")
+  updatedAt DateTime             @updatedAt @map("updated_at")
+
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId, sortOrder])
+  @@map("recipe_ingredients")
+}
+
+model RecipeStep {
+  id           String   @id @default(cuid())
+  recipeId     String   @map("recipe_id")
+  description  String
+  note         String?
+  timerMinutes Int?     @map("timer_minutes")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId, sortOrder])
+  @@map("recipe_steps")
+}
+
+model Nutrition {
+  id           String          @id @default(cuid())
+  recipeId     String          @unique @map("recipe_id")
+  caloriesKcal Decimal?        @map("calories_kcal") @db.Decimal(10, 2)
+  proteinG     Decimal?        @map("protein_g") @db.Decimal(10, 2)
+  fatG         Decimal?        @map("fat_g") @db.Decimal(10, 2)
+  carbsG       Decimal?        @map("carbs_g") @db.Decimal(10, 2)
+  source       NutritionSource @default(MANUAL)
+  aiModel      String?         @map("ai_model")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@map("nutritions")
+}
+
+model ShoppingList {
+  id        String   @id @default(cuid())
+  userId    String   @unique @map("user_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipes ShoppingListRecipe[]
+  items   ShoppingListItem[]
+
+  @@map("shopping_lists")
+}
+
+model ShoppingListRecipe {
+  id             String   @id @default(cuid())
+  shoppingListId String   @map("shopping_list_id")
+  recipeId       String   @map("recipe_id")
+  servings       Int
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  shoppingList ShoppingList       @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  recipe       Recipe             @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  items        ShoppingListItem[]
+
+  @@unique([shoppingListId, recipeId])
+  @@index([recipeId])
+  @@map("shopping_list_recipes")
+}
+
+model ShoppingListItem {
+  id                   String   @id @default(cuid())
+  shoppingListId       String   @map("shopping_list_id")
+  shoppingListRecipeId String?  @map("shopping_list_recipe_id")
+  name                 String
+  quantity             Decimal? @db.Decimal(10, 2)
+  unit                 String?
+  note                 String?
+  category             String?
+  scalable             Boolean  @default(true)
+  checked              Boolean  @default(false)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  shoppingList       ShoppingList       @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  shoppingListRecipe ShoppingListRecipe? @relation(fields: [shoppingListRecipeId], references: [id], onDelete: SetNull)
+
+  @@index([shoppingListId, checked])
+  @@index([shoppingListRecipeId])
+  @@map("shopping_list_items")
+}
+
+model PantryItem {
+  id          String         @id @default(cuid())
+  userId      String         @map("user_id")
+  type        PantryItemType
+  name        String
+  description String?
+  brand       String?
+  linkUrl     String?        @map("link_url")
+  usage       String?
+  note        String?
+  imageUrl    String?        @map("image_url")
+  imageKey    String?        @map("image_key")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeRefs RecipePantryItem[]
+
+  @@index([userId, type])
+  @@map("pantry_items")
+}
+
+model RecipePantryItem {
+  id           String   @id @default(cuid())
+  recipeId     String   @map("recipe_id")
+  pantryItemId String   @map("pantry_item_id")
+  sortOrder    Int      @default(0) @map("sort_order")
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  recipe     Recipe    @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  pantryItem PantryItem @relation(fields: [pantryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeId, pantryItemId])
+  @@index([pantryItemId])
+  @@map("recipe_pantry_items")
+}

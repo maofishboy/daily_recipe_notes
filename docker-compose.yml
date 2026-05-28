@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    container_name: daily-recipe-notes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: daily_recipe_notes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: daily-recipe-notes-web
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/daily_recipe_notes
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      AUTH_SECRET: change-me
+      INVITE_TOKEN_TTL_HOURS: 24
+      AI_NUTRITION_ENABLED: "false"
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:

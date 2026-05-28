@@ -1,0 +1,16 @@
+node_modules
+.next
+npm-debug.log
+.env
+.env.local
+.env.*.local
+.env.production
+.env.production.example
+coverage
+dist
+*.tsbuildinfo
+.devserver.log
+.devserver.err
+test-results
+backups
+docs/GCP_CLOUDFLARE_GO_LIVE.md
