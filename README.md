@@ -1,137 +1,89 @@
-﻿# Daily Recipe Notes
+# Daily Recipe Notes
 
-Daily Recipe Notes ?臭???璈??蝘犖憌?蝞∠? Web 蝟餌絞嚗??5-10 鈭箇?撠?摰嗅滬??鈭箔蝙?冽?憓?獢???血摰?餃??霅恣?遢?豢?蝞鞎瑟??柴ooking Mode嚗誑?矽?單?嚗?瑁??恣??
-> ?桀??餃????甇???嚗誑 `answer.md` ??`蝟餌絞閬隤芣???md` ?怠偏??瘙??捱蝑?v0.2?皞??∠??閮剔恣? + ?隢酉??token + 撣唾?撖Ⅳ?餃??銝?雿輻????Google OAuth / email ?賢??格獢?
-## 撠??格?
+Daily Recipe Notes 是一個手機優先的個人食譜管理工具，用來快速整理食譜、食材、採買清單、調味料與烹具，並支援做菜時使用的 Cooking Mode。
 
-- 撱箇??航?嗚蝬剛風??鈭粹?霅頂蝯?- ?舀憌? CRUD????甇仿?蝞∠?
-- ?舀靘遢?豢?蝞????- ?舀??∟眺皜??貉頃鞎瑞???- ?舀 Cooking Mode 憭批?甇仿?璅∪????
-- ?舀隤踹???孵皜蝞∠?
-- ?舀憌???鞈???蝬剛風
-- 敺??亙 AI ??隡啁?
+## 功能
 
-## ?銵ㄖ
+- 食譜列表、分類、搜尋與瀏覽
+- 食譜新增、編輯、刪除與圖片封面
+- 食材、步驟、份量、難度、時間與營養資訊
+- Cooking Mode，適合做菜時逐步閱讀
+- 採買清單，可依食譜加入與勾選食材
+- 調味料與烹具管理
+- 帳號登入、邀請註冊與基本使用者設定
+- 可選的 AI 營養估算，每位使用者可在帳號頁設定自己的 API key
 
-- Framework: Next.js App Router
-- Language: TypeScript
-- Styling: Tailwind CSS
-- Database: PostgreSQL
-- ORM: Prisma
-- Auth: credentials + cookie session 蝑摰撖虫?
-- Storage: Cloudflare R2嚗????喳歇??code嚗?撖阡???撽?嚗?- AI: OpenAI API ????AI API嚗??伐?
-- Deployment: Docker / Docker Compose
-- Reverse Proxy: Caddy嚗roduction 敺嚗?
-## ?桀?撌脣???
-- Next.js / TypeScript / Tailwind ?箇?撉冽
-- Prisma schema?igration?eed
-- Docker Compose PostgreSQL
-- ?身蝞∠??∪董???- ?隢酉??token ?Ｙ??酉??蝔?- 憌?撱箇??楊頛胯?扎底蝝圈?
-- 憌??郊撽?祈撓??- 憌?隞賣??
-- 撠?霅??交鞎瑟???- ?∟眺皜?暸???文歇鞈潮???- Cooking Mode ?箸??- 憌?????憿?tabs
-- 憌???鞈???蝬剛風
-- AI ??隡啁??汗?神??- 隤踹???孵?箸 CRUD
-- 憌??矽?單?嚗?瑕????單?蝔?- production Docker Compose?addy ??PostgreSQL ?遢?單撉冽
-- `npm run lint`
-- `npm run build`
+## 技術
 
-## 銝??挾
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- Prisma
+- PostgreSQL
+- Cookie session 登入
+- Cloudflare R2 圖片儲存
+- Playwright E2E 測試
+- Cloud Run / Docker 部署
 
-- Cloudflare R2 ??銝
-- 憌?撠??????cover
-- AI ??隡啁?
-- ?祕 R2 ?? smoke test
-- ?祕 AI API smoke test
-- production 撖阡??函蔡撽?
-- Playwright E2E 撽
+## 本機開發
 
+安裝套件：
 
-## ?蝭?
-
-- F-001嚗??/ ?隢酉??- F-002嚗???敹恍??- F-003嚗?霅憓?- F-004嚗?霅?銵?- F-005嚗?霅楊頛?/ 瑼Ｚ? / ?芷
-- F-006嚗??郊撽?隞賣??
-- F-007嚗鞎瑟???- F-008嚗ooking Mode
-- F-009嚗?撠???
-- F-010嚗?擗?閮? AI 隡啁?
-- F-011嚗矽?單? / ?孵鞈?
-- F-012嚗蝵脯?隞質?撽
-
-## ?砍?
-
-Each user configures their own AI key/model from `/account`, so AI quota is managed per user instead of shared through `.env`.
-
-## Production 檢查
-
-部署前可以先檢查 production 環境檔：
-
-```bash
-npm run validate:production-env -- .env.production
-```
-
-這個檢查器會先驗證：
-- 正式網址與網域是否有填好
-- `AUTH_SECRET`、資料庫密碼、管理員密碼是否還是預設值
-- R2 設定是否只填了一半
-- AI 相關設定是否合理
-
-## ?蝭?
-
-```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/daily_recipe_notes
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-AUTH_SECRET=dev-auth-secret-change-before-production
-
-ADMIN_USER=admin
-ADMIN_PASSWORD=admin1234
-INVITE_TOKEN_TTL_HOURS=24
-```
-
-### ???孵?
-
-?????澈嚗?
-```bash
-docker compose up -d db
-```
-
-?????潔撩?嚗?
 ```bash
 npm install
+```
+
+建立本機環境檔：
+
+```bash
+cp .env.example .env
+```
+
+啟動資料庫與開發環境後，執行 Prisma：
+
+```bash
+npx prisma generate
+npx prisma migrate deploy
+npm run prisma:seed
+```
+
+啟動開發伺服器：
+
+```bash
 npm run dev
 ```
 
-### 撽?
+## 環境變數
+
+請不要提交真實 `.env`、Neon、Cloudflare R2、GCP 或 AI API key。
+
+此 repo 只保留範本：
+
+- `.env.example`
+- `.env.production.example`
+- `.env.cloudrun.yaml.example`
+
+正式部署時請在本機或雲端環境中填入真實值。
+
+## 常用指令
 
 ```bash
 npm run lint
 npm run build
 npm run test:e2e
+npm run validate:production-env -- .env.production
 ```
 
-## 銝餉?頝舐
+## 部署備註
 
-- `/login`
-- `/register?token=...`
-- `/account`
-- `/recipes`
-- `/recipes/new`
-- `/recipes/[id]`
-- `/recipes/[id]/edit`
-- `/recipes/[id]/cook`
-- `/shopping-list`
-- `/tools`
+目前專案可部署到 Google Cloud Run，資料庫使用 Neon PostgreSQL，圖片使用 Cloudflare R2。正式金鑰與連線字串應只存在本機環境檔或雲端環境變數，不應進入 GitHub。
 
-## ?身撣唾?
+## GitHub 安全規則
 
-- username: `admin`
-- password: `admin1234`
+此公開版本已排除：
 
-撖阡??潔誑?砍 `.env` ??seed ?箸???
-## ?辣?梯???
-
-1. `instructions.md`
-2. `蝟餌絞閬隤芣???md`
-3. `撽瘚?_DailyRecipeNotes.md`
-4. `README.md`
-5. `todo.md`
-6. `log.md`
-7. `docs/ARCHITECTURE.md`
-8. `docs/DEPLOYMENT.md`
+- 真實 `.env` 與 production env 檔
+- Neon / Cloudflare / GCP / AI key
+- 私有 todo、系統規格、驗收流程、AI development、instruction 範本
+- 本機開發紀錄與部署過程筆記
+- UI/UX skill 參考資料夾
